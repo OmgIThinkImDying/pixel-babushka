@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grandma Emotion Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+        }
+
+        .container {
+            background: #fff9e6;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .grandma-container {
+            margin: 40px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        canvas {
+            border: 3px solid #333;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            display: block;
+        }
+
+        .emotion-text {
+            font-size: 24px;
+            font-weight: bold;
+            min-height: 35px;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .emotion-happy {
+            color: #4CAF50;
+        }
+
+        .emotion-angry {
+            color: #f44336;
+        }
+
+        .emotion-neutral {
+            color: #666;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            width: 120px;
+            height: 120px;
+            border: none;
+            border-radius: 50%;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-happy {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+
+        .btn-angry {
+            background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+        }
+
+        .btn-neutral {
+            background: linear-gradient(135deg, #2196F3 0%, #0b7dda 100%);
+        }
+
+        .instructions {
+            margin-top: 30px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            button {
+                width: 100px;
+                height: 100px;
+                font-size: 12px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👵 Grandma's Emotions 👵</h1>
+        <p class="subtitle">Click the buttons to change Grandma's mood!</p>
+        
+        <div class="grandma-container">
+            <canvas id="grandmaCanvas" width="200" height="240"></canvas>
+        </div>
+
+        <div class="emotion-text" id="emotionText">Grandma is Neutral</div>
+
+        <div class="button-group">
+            <button class="btn-happy" onclick="makeHappy()">
+                😊<br>Happy
+            </button>
+            <button class="btn-angry" onclick="makeAngry()">
+                😠<br>Angry
+            </button>
+            <button class="btn-neutral" onclick="makeNeutral()">
+                😐<br>Neutral
+            </button>
+        </div>
+
+        <p class="instructions">Give Grandma lots of love! Click Happy button often! 💚</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('grandmaCanvas');
+        const ctx = canvas.getContext('2d');
+        const pixelSize = 5;
+
+        // Current emotion state
+        let currentEmotion = 'neutral';
+
+        // Pixel colors
+        const colors = {
+            skin: '#f4a460',
+            white: '#ffffff',
+            black: '#000000',
+            red: '#ff0000',
+            blue: '#4080ff',
+            gray: '#cccccc',
+            darkGray: '#666666',
+            brown: '#8b6914'
+        };
+
+        // Utility function to draw a pixel
+        function drawPixel(x, y, color) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
+        }
+
+        // Draw rectangular area
+        function fillRect(x, y, width, height, color) {
+            for (let i = 0; i < width; i++) {
+                for (let j = 0; j < height; j++) {
+                    drawPixel(x + i, y + j, color);
+                }
+            }
+        }
+
+        // Draw circle using Bresenham's algorithm
+        function drawCircle(centerX, centerY, radius, color) {
+            let x = radius;
+            let y = 0;
+            let err = 0;
+
+            while (x >= y) {
+                drawPixel(centerX + x, centerY + y, color);
+                drawPixel(centerX + y, centerY + x, color);
+                drawPixel(centerX - y, centerY + x, color);
+                drawPixel(centerX - x, centerY + y, color);
+                drawPixel(centerX - x, centerY - y, color);
+                drawPixel(centerX - x, centerY - y, color);
+                drawPixel(centerX - y, centerY - x, color);
+                drawPixel(centerX + y, centerY - x, color);
+                drawPixel(centerX + x, centerY - y, color);
+
+                if (err <= 0) {
+                    y += 1;
+                    err += 2 * y + 1;
+                }
+                if (err > 0) {
+                    x -= 1;
+                    err -= 2 * x + 1;
+                }
+            }
+        }
+
+        // Draw grandma's face
+        function drawFace(emotion) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Head
+            fillRect(8, 6, 24, 28, colors.skin);
+
+            // Hair (gray/white)
+            fillRect(6, 4, 28, 8, colors.gray);
+            fillRect(8, 2, 24, 4, colors.gray);
+
+            // Ears
+            fillRect(5, 12, 3, 8, colors.skin);
+            fillRect(32, 12, 3, 8, colors.skin);
+
+            // Eyes
+            if (emotion === 'happy') {
+                // Happy eyes - closed/squinting
+                drawPixel(13, 14, colors.black);
+                drawPixel(14, 14, colors.black);
+                drawPixel(26, 14, colors.black);
+                drawPixel(27, 14, colors.black);
+                // Smile lines
+                drawPixel(13, 15, colors.black);
+                drawPixel(27, 15, colors.black);
+            } else if (emotion === 'angry') {
+                // Angry eyes - wide open and angry
+                fillRect(12, 13, 4, 4, colors.white);
+                fillRect(25, 13, 4, 4, colors.white);
+                fillRect(13, 14, 2, 2, colors.black);
+                fillRect(26, 14, 2, 2, colors.black);
+                // Angry eyebrows
+                drawPixel(12, 12, colors.darkGray);
+                drawPixel(13, 11, colors.darkGray);
+                drawPixel(26, 12, colors.darkGray);
+                drawPixel(25, 11, colors.darkGray);
+            } else {
+                // Neutral eyes
+                fillRect(12, 13, 4, 4, colors.white);
+                fillRect(25, 13, 4, 4, colors.white);
+                fillRect(13, 14, 2, 2, colors.black);
+                fillRect(26, 14, 2, 2, colors.black);
+            }
+
+            // Nose
+            drawPixel(19, 18, colors.skin);
+            drawPixel(20, 18, colors.skin);
+            drawPixel(19, 19, colors.skin);
+            drawPixel(20, 19, colors.skin);
+
+            // Mouth
+            if (emotion === 'happy') {
+                // Big smile
+                drawPixel(16, 22, colors.black);
+                drawPixel(17, 23, colors.black);
+                drawPixel(18, 24, colors.black);
+                drawPixel(19, 24, colors.black);
+                drawPixel(20, 24, colors.black);
+                drawPixel(21, 23, colors.black);
+                drawPixel(22, 22, colors.black);
+            } else if (emotion === 'angry') {
+                // Frown/angry mouth
+                drawPixel(16, 23, colors.black);
+                drawPixel(17, 22, colors.black);
+                drawPixel(18, 21, colors.black);
+                drawPixel(19, 21, colors.black);
+                drawPixel(20, 21, colors.black);
+                drawPixel(21, 22, colors.black);
+                drawPixel(22, 23, colors.black);
+            } else {
+                // Neutral mouth (straight line)
+                drawPixel(16, 22, colors.black);
+                drawPixel(17, 22, colors.black);
+                drawPixel(18, 22, colors.black);
+                drawPixel(19, 22, colors.black);
+                drawPixel(20, 22, colors.black);
+                drawPixel(21, 22, colors.black);
+                drawPixel(22, 22, colors.black);
+            }
+
+            // Glasses (like a real grandma!)
+            drawPixel(11, 12, colors.darkGray);
+            drawPixel(12, 11, colors.darkGray);
+            drawPixel(12, 12, colors.darkGray);
+            drawPixel(13, 12, colors.darkGray);
+            drawPixel(14, 12, colors.darkGray);
+            drawPixel(14, 11, colors.darkGray);
+
+            drawPixel(25, 12, colors.darkGray);
+            drawPixel(26, 11, colors.darkGray);
+            drawPixel(26, 12, colors.darkGray);
+            drawPixel(27, 12, colors.darkGray);
+            drawPixel(28, 12, colors.darkGray);
+            drawPixel(28, 11, colors.darkGray);
+
+            // Bridge of glasses
+            drawPixel(19, 12, colors.darkGray);
+            drawPixel(20, 12, colors.darkGray);
+
+            // Body/Dress
+            fillRect(10, 34, 20, 16, '#ff69b4);
+            fillRect(10, 34, 20, 4, '#ff1493');
+
+            // Arms
+            fillRect(8, 36, 2, 12, colors.skin);
+            fillRect(30, 36, 2, 12, colors.skin);
+
+            // Hands
+            fillRect(7, 48, 4, 3, colors.skin);
+            fillRect(29, 48, 4, 3, colors.skin);
+
+            // Apron (something a real grandma would wear!)
+            fillRect(12, 38, 16, 10, colors.white);
+
+            // Heart on apron when happy
+            if (emotion === 'happy') {
+                drawPixel(18, 40, colors.red);
+                drawPixel(19, 40, colors.red);
+                drawPixel(17, 41, colors.red);
+                drawPixel(18, 41, colors.red);
+                drawPixel(19, 41, colors.red);
+                drawPixel(20, 41, colors.red);
+                drawPixel(18, 42, colors.red);
+                drawPixel(19, 42, colors.red);
+            }
+        }
+
+        function makeHappy() {
+            currentEmotion = 'happy';
+            document.getElementById('emotionText').textContent = '😊 Grandma is HAPPY!';
+            document.getElementById('emotionText').className = 'emotion-text emotion-happy';
+            drawFace('happy');
+        }
+
+        function makeAngry() {
+            currentEmotion = 'angry';
+            document.getElementById('emotionText').textContent = '😠 Grandma is ANGRY!';
+            document.getElementById('emotionText').className = 'emotion-text emotion-angry';
+            drawFace('angry');
+        }
+
+        function makeNeutral() {
+            currentEmotion = 'neutral';
+            document.getElementById('emotionText').textContent = '😐 Grandma is Neutral';
+            document.getElementById('emotionText').className = 'emotion-text emotion-neutral';
+            drawFace('neutral');
+        }
+
+        // Initial draw
+        drawFace('neutral');
+    </script>
+</body>
+</html>
